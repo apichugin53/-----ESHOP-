@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>ESHOP | Панель администратора</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/other/a-favicon-32x32.png">
+    <link rel="stylesheet" href="/css/admin_panel_style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/scripts/admin_crud.js"></script>
+</head>
+<body>
+<div class="admin-shell">
+    <aside class="admin-sidebar">
+        <div class="admin-brand">
+            <p class="admin-brand__eyebrow">Админ-панель</p>
+            <h1>ESHOP Control</h1>
+        </div>
+
+        <nav class="admin-nav">
+            <button class="admin-nav__button" data-view="/views/admin_panel/view_dashboard.html" data-entity="dashboard"><i class="fas fa-chart-line"></i> Дашборд</button>
+            <button class="admin-nav__button" data-view="/views/admin_panel/view_categories.html" data-entity="categories"><i class="fas fa-tags"></i> Категории</button>
+            <button class="admin-nav__button" data-view="/views/admin_panel/view_products.html" data-entity="products"><i class="fas fa-box-open"></i> Товары</button>
+            <button class="admin-nav__button" data-view="/views/admin_panel/view_users.html" data-entity="users"><i class="fas fa-users"></i> Пользователи</button>
+            <button class="admin-nav__button" data-view="/views/admin_panel/view_user_addresses.html" data-entity="user-addresses"><i class="fas fa-location-dot"></i> Адреса</button>
+            <button class="admin-nav__button" data-view="/views/admin_panel/view_user_carts.html" data-entity="user-carts"><i class="fas fa-cart-shopping"></i> Корзины</button>
+            <button class="admin-nav__button" data-view="/views/admin_panel/view_orders.html" data-entity="orders"><i class="fas fa-file-invoice-dollar"></i> Заказы</button>
+            <button class="admin-nav__button" data-view="/views/admin_panel/view_order_details.html" data-entity="order-details"><i class="fas fa-list-check"></i> Состав заказов</button>
+        </nav>
+
+        <div class="admin-sidebar__footer">
+            <a class="admin-sidebar__link" href="/"><i class="fas fa-house"></i> На сайт</a>
+            <button class="admin-nav__button" id="logoutButton"><i class="fas fa-right-from-bracket"></i> Выйти</button>
+        </div>
+    </aside>
+
+    <main class="admin-main">
+        <header class="admin-topbar">
+            <div>
+                <h2>Управление данными магазина</h2>
+            </div>
+        </header>
+
+        <section class="admin-content" id="content"></section>
+    </main>
+</div>
+
+<script>
+window.__ADMIN_PENDING_DETAIL = null;
+
+window.AdminPanel = {
+    currentView: "",
+
+    async executeScripts(container) {
+        const scripts = Array.from(container.querySelectorAll("script"));
+        for (const script of scripts) {
+            const replacement = document.createElement("script");
+            if (script.src) {
+                replacement.src = script.src;
+            } else {
+                replacement.textContent = script.textContent;
+            }
+            document.body.appendChild(replacement);
+            replacement.remove();
+        }
+    },
+
+    highlightActive(view) {
+        document.querySelectorAll(".admin-nav__button[data-view]").forEach((button) => {
+            button.classList.toggle("is-active", button.dataset.view === view);
+        });
+    },
+
+    async loadSection(view) {
+        this.currentView = view;
+        const content = document.getElementById("content");
+        content.innerHTML = '<div class="admin-dashboard"><h3>Загрузка…</h3></div>';
+        const response = await fetch(`${view}?_=${Date.now()}`);
+        const html = await response.text();
+        content.innerHTML = html;
+        await this.executeScripts(content);
+        this.highlightActive(view);
+    },
+
+    openEntity(entity, id) {
+        const mapping = {
+            dashboard: "/views/admin_panel/view_dashboard.html",
+            categories: "/views/admin_panel/view_categories.html",
+            products: "/views/admin_panel/view_products.html",
+            users: "/views/admin_panel/view_users.html",
+            "user-addresses": "/views/admin_panel/view_user_addresses.html",
+            "user-carts": "/views/admin_panel/view_user_carts.html",
+            orders: "/views/admin_panel/view_orders.html",
+            "order-details": "/views/admin_panel/view_order_details.html",
+        };
+
+        const targetView = mapping[entity];
+        if (!targetView) {
+            return;
+        }
+        window.__ADMIN_PENDING_DETAIL = { entity, id };
+        this.loadSection(targetView).catch((error) => console.error(error));
+    },
+};
+
+document.querySelectorAll(".admin-nav__button[data-view]").forEach((button) => {
+    button.addEventListener("click", () => {
+        window.AdminPanel.loadSection(button.dataset.view).catch((error) => console.error(error));
+    });
+});
+
+document.getElementById("logoutButton").addEventListener("click", () => {
+    window.location.href = "/logout";
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+    window.AdminPanel.loadSection("/views/admin_panel/view_dashboard.html").catch((error) => console.error(error));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<section class="admin-section" data-admin-section="orders">
+    <div class="sticky-header">
+        <div>
+            <h2>Заказы</h2>
+        </div>
+        <div class="buttons-container">
+            <button class="addButton" id="orderAddButton">Добавить</button>
+            <button class="editButton" id="orderEditButton" disabled>Редактировать</button>
+            <button class="deleteButton" id="orderDeleteButton" disabled>Удалить</button>
+        </div>
+    </div>
+
+    <div class="admin-table-shell">
+        <table id="orderTable">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Пользователь</th>
+                <th>Дата</th>
+                <th>Статус</th>
+                <th>Сумма</th>
+                <th>Позиций</th>
+                <th>Адрес доставки</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="orderModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-content__header">
+                <h2 id="orderFormTitle">Заказ</h2>
+                <button type="button" class="admin-icon-button" data-modal-close aria-label="Закрыть">×</button>
+            </div>
+            <form id="orderForm">
+                <input type="hidden" name="id">
+                <div class="admin-form-grid">
+                    <div class="admin-form-field admin-form-field--full">
+                        <label for="order_user_id">Пользователь</label>
+                        <input type="text" id="order_user_id" name="user_id" required>
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="order_date">Дата заказа</label>
+                        <input type="date" id="order_date" name="order_date" required>
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="order_status">Статус</label>
+                        <input type="text" id="order_status" name="status" list="orderStatuses" required>
+                        <datalist id="orderStatuses">
+                            <option value="В ожидании">
+                            <option value="Подтвержден">
+                            <option value="Собирается">
+                            <option value="Доставляется">
+                            <option value="Выполнен">
+                            <option value="Отменен">
+                        </datalist>
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="order_total">Сумма</label>
+                        <input type="number" id="order_total" name="total_price" min="0" step="0.01" required>
+                    </div>
+                    <div class="admin-form-field admin-form-field--full">
+                        <label for="order_address">Адрес доставки</label>
+                        <textarea id="order_address" name="delivery_address" rows="4" required></textarea>
+                    </div>
+                </div>
+                <button type="submit">Сохранить</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+(() => {
+const orderUtils = window.AdminCrudUtils;
+
+createAdminCrud({
+    entity: "orders",
+    sectionTitle: "Заказы",
+    sectionTitleSingular: "заказ",
+    searchPlaceholder: "Поиск по пользователю, статусу, адресу, дате, ID",
+    tableId: "orderTable",
+    formId: "orderForm",
+    modalId: "orderModal",
+    formTitleId: "orderFormTitle",
+    addButtonId: "orderAddButton",
+    editButtonId: "orderEditButton",
+    deleteButtonId: "orderDeleteButton",
+    daoUrl: "/DAO/order_DAO.php",
+    listUrl: ({ page, pageSize, search }) => `/admin-api/orders?page=${page}&pageSize=${pageSize}&q=${encodeURIComponent(search)}`,
+    detailUrl: (id) => `/admin-api/orders/${id}`,
+    deleteAction: "deleteMultipleOrders",
+    addAction: "addOrder",
+    updateAction: "updateOrder",
+    fieldNames: ["user_id", "order_date", "status", "total_price", "delivery_address"],
+    relationFields: [
+        {
+            name: "user_id",
+            label: "Пользователь",
+            optionType: "users",
+            placeholder: "Найти пользователя",
+            displayField: "user_label",
+        },
+    ],
+    addressSuggestions: {
+        userField: "user_id",
+        fieldName: "delivery_address",
+    },
+    columns: [
+        { key: "id" },
+        { render: (item) => orderUtils.entityButton("users", item.user_id, item.username, item.email || item.role) },
+        { render: (item, utils) => utils.date(item.order_date) },
+        { render: (item, utils) => utils.statusBadge(item.status) },
+        { render: (item, utils) => utils.currency(item.total_price) },
+        { render: (item, utils) => utils.number(item.items_count) },
+        {
+            render: (item, utils) => `
+                <div class="admin-entity-cell__copy">
+                    <strong>${utils.text(item.delivery_address)}</strong>
+                    <span>Единиц товара: ${utils.number(item.units_count)}</span>
+                </div>
+            `,
+        },
+    ],
+    renderDetail(item, related, utils) {
+        return `
+            ${utils.infoCard({
+                title: `Заказ #${item.id}`,
+                body: utils.fieldGrid([
+                    { label: "Покупатель", value: utils.entityButton("users", item.user_id, item.username, item.email || item.role) },
+                    { label: "Дата", value: utils.date(item.order_date) },
+                    { label: "Статус", value: utils.statusBadge(item.status) },
+                    { label: "Сумма", value: utils.currency(item.total_price) },
+                    { label: "Позиций", value: utils.number(item.items_count) },
+                    { label: "Единиц товара", value: utils.number(item.units_count) },
+                    { label: "Адрес доставки", value: utils.text(item.delivery_address) },
+                ]),
+            })}
+            ${utils.tableCard({
+                title: "Состав заказа",
+                rows: related.items || [],
+                emptyText: "У заказа пока нет строк.",
+                columns: [
+                    { label: "Товар", render: (row) => utils.entityButton("products", row.product_id, row.product_name, row.category_name) },
+                    { label: "Количество", render: (row) => utils.number(row.quantity) },
+                    { label: "Цена за шт.", render: (row) => utils.currency(row.price_per_item) },
+                    { label: "Строка", render: (row) => utils.entityButton("order-details", row.id, `Строка #${row.id}`) },
+                ],
+            })}
+            ${utils.tableCard({
+                title: "Другие заказы этого пользователя",
+                rows: related.other_orders || [],
+                emptyText: "Других заказов не найдено.",
+                columns: [
+                    { label: "Заказ", render: (row) => utils.entityButton("orders", row.id, `Заказ #${row.id}`, `${utils.date(row.order_date)} • ${row.status}`) },
+                    { label: "Сумма", render: (row) => utils.currency(row.total_price) },
+                ],
+            })}
+        `;
+    },
+});
+})();
+</script>

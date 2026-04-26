@@ -1,0 +1,197 @@
+<section class="admin-section" data-admin-section="products">
+    <div class="sticky-header">
+        <div>
+            <h2>Товары</h2>
+        </div>
+        <div class="buttons-container">
+            <button class="addButton" id="productAddButton">Добавить</button>
+            <button class="editButton" id="productEditButton" disabled>Редактировать</button>
+            <button class="deleteButton" id="productDeleteButton" disabled>Удалить</button>
+        </div>
+    </div>
+
+    <div class="admin-table-shell">
+        <table id="productTable">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Товар</th>
+                <th>Категория</th>
+                <th>Цена</th>
+                <th>Остаток</th>
+                <th>В заказах</th>
+                <th>В корзинах</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="productModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-content__header">
+                <h2 id="productFormTitle">Товар</h2>
+                <button type="button" class="admin-icon-button" data-modal-close aria-label="Закрыть">×</button>
+            </div>
+            <form id="productForm" enctype="multipart/form-data">
+                <input type="hidden" name="id">
+                <div class="admin-form-grid">
+                    <div class="admin-form-field admin-form-field--full">
+                        <label for="product_name">Название товара</label>
+                        <input type="text" id="product_name" name="name" required>
+                    </div>
+                    <div class="admin-form-field admin-form-field--full">
+                        <label for="product_description">Описание</label>
+                        <textarea id="product_description" name="description" rows="4"></textarea>
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="product_price">Цена</label>
+                        <input type="number" id="product_price" name="price" min="0" step="0.01" required>
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="product_quantity">Остаток</label>
+                        <input type="number" id="product_quantity" name="quantity" min="0" required>
+                    </div>
+                    <div class="admin-form-field admin-form-field--full">
+                        <label for="product_category">Категория</label>
+                        <input type="text" id="product_category" name="category_id" required>
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="product_manufacturer">Производитель</label>
+                        <input type="text" id="product_manufacturer" name="manufacturer">
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="product_brand">Бренд</label>
+                        <input type="text" id="product_brand" name="brand">
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="product_energy">Энергопотребление</label>
+                        <input type="text" id="product_energy" name="energy_consumption">
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="product_color">Цвет</label>
+                        <input type="text" id="product_color" name="color">
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="product_warranty">Гарантия (мес.)</label>
+                        <input type="number" id="product_warranty" name="warranty" min="0">
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="product_image">Изображение</label>
+                        <input type="file" id="product_image" name="image_file" accept="image/*">
+                    </div>
+                </div>
+                <button type="submit">Сохранить</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+(() => {
+const productUtils = window.AdminCrudUtils;
+
+createAdminCrud({
+    entity: "products",
+    sectionTitle: "Товары",
+    sectionTitleSingular: "товар",
+    searchPlaceholder: "Поиск по ID, названию, бренду, категории, описанию",
+    tableId: "productTable",
+    formId: "productForm",
+    modalId: "productModal",
+    formTitleId: "productFormTitle",
+    addButtonId: "productAddButton",
+    editButtonId: "productEditButton",
+    deleteButtonId: "productDeleteButton",
+    daoUrl: "/DAO/product_DAO.php",
+    listUrl: ({ page, pageSize, search }) => `/admin-api/products?page=${page}&pageSize=${pageSize}&q=${encodeURIComponent(search)}`,
+    detailUrl: (id) => `/admin-api/products/${id}`,
+    deleteAction: "deleteMultipleProducts",
+    addAction: "addProduct",
+    updateAction: "updateProduct",
+    fieldNames: ["name", "description", "price", "quantity", "category_id", "manufacturer", "brand", "energy_consumption", "color", "warranty", "image_file"],
+    relationFields: [
+        {
+            name: "category_id",
+            label: "Категория",
+            optionType: "categories",
+            placeholder: "Найти категорию",
+            displayField: "category_label",
+        },
+    ],
+    columns: [
+        { key: "id" },
+        {
+            render: (item, utils) => `
+                <div class="admin-media-cell">
+                    ${utils.image(item.image_url, item.name)}
+                    <div class="admin-media-cell__copy">
+                        <strong>${utils.text(item.name)}</strong>
+                        <span>${utils.text(item.brand || item.manufacturer || "Без бренда")}</span>
+                        <span>${utils.text(item.description || "Описание не заполнено")}</span>
+                    </div>
+                </div>
+            `,
+        },
+        {
+            render: (item) => item.category_id
+                ? productUtils.entityButton("categories", item.category_id, item.category_name || "Без категории", item.manufacturer || "Производитель не указан")
+                : productUtils.text(item.category_name || "Без категории"),
+        },
+        { render: (item, utils) => utils.currency(item.price) },
+        { render: (item, utils) => utils.number(item.quantity) },
+        { render: (item, utils) => utils.number(item.order_lines_count) },
+        { render: (item, utils) => utils.number(item.in_carts_count) },
+    ],
+    renderDetail(item, related, utils) {
+        return `
+            ${utils.infoCard({
+                title: item.name,
+                body: `
+                    <div class="admin-media-cell">
+                        ${utils.image(item.image_url, item.name, "admin-thumb")}
+                        <div class="admin-media-cell__copy">
+                            <strong>${utils.text(item.brand || item.name)}</strong>
+                            <span>${utils.text(item.description || "Описание не заполнено")}</span>
+                        </div>
+                    </div>
+                    ${utils.fieldGrid([
+                        { label: "ID", value: utils.text(item.id) },
+                        { label: "Категория", value: item.category_id ? utils.entityButton("categories", item.category_id, item.category_name || "Без категории") : utils.text(item.category_name || "Без категории") },
+                        { label: "Цена", value: utils.currency(item.price) },
+                        { label: "Остаток", value: utils.number(item.quantity) },
+                        { label: "Производитель", value: utils.text(item.manufacturer) },
+                        { label: "Бренд", value: utils.text(item.brand) },
+                        { label: "Энергопотребление", value: utils.text(item.energy_consumption) },
+                        { label: "Цвет", value: utils.text(item.color) },
+                        { label: "Гарантия", value: utils.text(item.warranty ? `${item.warranty} мес.` : "Не указана") },
+                        { label: "В корзинах", value: utils.number(item.in_carts_count) },
+                        { label: "Строк в заказах", value: utils.number(item.order_lines_count) },
+                    ])}
+                `,
+            })}
+            ${utils.tableCard({
+                title: "Покупали в заказах",
+                rows: related.order_details || [],
+                emptyText: "Этот товар пока не встречается в заказах.",
+                columns: [
+                    { label: "Заказ", render: (row) => utils.entityButton("orders", row.order_id, `Заказ #${row.order_id}`, `${utils.date(row.order_date)} • ${row.status || ""}`) },
+                    { label: "Покупатель", render: (row) => utils.entityButton("users", row.user_id, row.username) },
+                    { label: "Количество", render: (row) => utils.number(row.quantity) },
+                    { label: "Цена", render: (row) => utils.currency(row.price_per_item) },
+                ],
+            })}
+            ${utils.tableCard({
+                title: "Сейчас в корзинах",
+                rows: related.cart_items || [],
+                emptyText: "Товар сейчас отсутствует в корзинах.",
+                columns: [
+                    { label: "Пользователь", render: (row) => utils.entityButton("users", row.user_id, row.username) },
+                    { label: "Количество", render: (row) => utils.number(row.quantity) },
+                ],
+            })}
+        `;
+    },
+});
+})();
+</script>

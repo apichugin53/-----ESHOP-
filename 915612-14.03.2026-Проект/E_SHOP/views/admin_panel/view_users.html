@@ -1,0 +1,170 @@
+<section class="admin-section" data-admin-section="users">
+    <div class="sticky-header">
+        <div>
+            <h2>Пользователи</h2>
+        </div>
+        <div class="buttons-container">
+            <button class="addButton" id="userAddButton">Добавить</button>
+            <button class="editButton" id="userEditButton" disabled>Редактировать</button>
+            <button class="deleteButton" id="userDeleteButton" disabled>Удалить</button>
+        </div>
+    </div>
+
+    <div class="admin-table-shell">
+        <table id="userTable">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Пользователь</th>
+                <th>Роль</th>
+                <th>Телефон</th>
+                <th>Адреса</th>
+                <th>Корзина</th>
+                <th>Заказы</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-content__header">
+                <h2 id="userFormTitle">Пользователь</h2>
+                <button type="button" class="admin-icon-button" data-modal-close aria-label="Закрыть">×</button>
+            </div>
+            <form id="userForm" enctype="multipart/form-data">
+                <input type="hidden" name="id">
+                <div class="admin-form-grid">
+                    <div class="admin-form-field">
+                        <label for="user_username">Логин</label>
+                        <input type="text" id="user_username" name="username" required>
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="user_password">Пароль</label>
+                        <input type="password" id="user_password" name="password">
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="user_role">Роль</label>
+                        <select id="user_role" name="role" required>
+                            <option value="guest">guest</option>
+                            <option value="user" selected>user</option>
+                            <option value="admin">admin</option>
+                        </select>
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="user_phone">Телефон</label>
+                        <input type="text" id="user_phone" name="phone">
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="user_email">Email</label>
+                        <input type="email" id="user_email" name="email">
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="user_avatar">Аватар</label>
+                        <input type="file" id="user_avatar" name="avatar_file" accept="image/*">
+                    </div>
+                </div>
+                <button type="submit">Сохранить</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+(() => {
+const userUtils = window.AdminCrudUtils;
+
+createAdminCrud({
+    entity: "users",
+    sectionTitle: "Пользователи",
+    sectionTitleSingular: "пользователь",
+    searchPlaceholder: "Поиск по логину, email, телефону, роли, ID",
+    tableId: "userTable",
+    formId: "userForm",
+    modalId: "userModal",
+    formTitleId: "userFormTitle",
+    addButtonId: "userAddButton",
+    editButtonId: "userEditButton",
+    deleteButtonId: "userDeleteButton",
+    daoUrl: "/DAO/user_DAO.php",
+    listUrl: ({ page, pageSize, search }) => `/admin-api/users?page=${page}&pageSize=${pageSize}&q=${encodeURIComponent(search)}`,
+    detailUrl: (id) => `/admin-api/users/${id}`,
+    deleteAction: "deleteMultipleUsers",
+    addAction: "addUser",
+    updateAction: "updateUser",
+    fieldNames: ["username", "password", "role", "phone", "email", "avatar_file"],
+    columns: [
+        { key: "id" },
+        {
+            render: (item, utils) => `
+                <div class="admin-media-cell">
+                    ${utils.image(item.avatar_url, item.username)}
+                    <div class="admin-media-cell__copy">
+                        <strong>${utils.text(item.username)}</strong>
+                        <span>${utils.text(item.email || "Email не указан")}</span>
+                    </div>
+                </div>
+            `,
+        },
+        { render: (item, utils) => utils.statusBadge(item.role) },
+        { render: (item, utils) => utils.text(item.phone || "Не указан") },
+        { render: (item, utils) => utils.number(item.address_count) },
+        { render: (item, utils) => utils.number(item.cart_count) },
+        { render: (item, utils) => utils.number(item.order_count) },
+    ],
+    renderDetail(item, related, utils) {
+        return `
+            ${utils.infoCard({
+                title: `Пользователь ${item.username}`,
+                body: `
+                    <div class="admin-media-cell">
+                        ${utils.image(item.avatar_url, item.username)}
+                        <div class="admin-media-cell__copy">
+                            <strong>${utils.text(item.username)}</strong>
+                            <span>${utils.text(item.email || "Email не указан")}</span>
+                        </div>
+                    </div>
+                    ${utils.fieldGrid([
+                        { label: "ID", value: utils.text(item.id) },
+                        { label: "Роль", value: utils.statusBadge(item.role) },
+                        { label: "Телефон", value: utils.text(item.phone || "Не указан") },
+                        { label: "Email", value: utils.text(item.email || "Не указан") },
+                        { label: "Адресов", value: utils.number(item.address_count) },
+                        { label: "Товаров в корзине", value: utils.number(item.cart_count) },
+                        { label: "Заказов", value: utils.number(item.order_count) },
+                    ])}
+                `,
+            })}
+            ${utils.tableCard({
+                title: "Адреса пользователя",
+                rows: related.addresses || [],
+                emptyText: "Адреса пока не добавлены.",
+                columns: [
+                    { label: "Адрес", render: (row) => utils.entityButton("user-addresses", row.id, `Адрес #${row.id}`, row.address) },
+                ],
+            })}
+            ${utils.tableCard({
+                title: "Товары в корзине",
+                rows: related.cart_items || [],
+                emptyText: "Корзина пуста.",
+                columns: [
+                    { label: "Товар", render: (row) => utils.entityButton("products", row.product_id, row.product_name, row.category_name) },
+                    { label: "Количество", render: (row) => utils.number(row.quantity) },
+                ],
+            })}
+            ${utils.tableCard({
+                title: "Последние заказы",
+                rows: related.orders || [],
+                emptyText: "Заказов пока нет.",
+                columns: [
+                    { label: "Заказ", render: (row) => utils.entityButton("orders", row.id, `Заказ #${row.id}`, `${utils.date(row.order_date)} • ${row.status}`) },
+                    { label: "Товаров", render: (row) => utils.number(row.items_count) },
+                    { label: "Сумма", render: (row) => utils.currency(row.total_price) },
+                ],
+            })}
+        `;
+    },
+});
+})();
+</script>

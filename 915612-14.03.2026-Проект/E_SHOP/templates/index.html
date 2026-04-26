@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>ESHOP | Главная страница</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/other/r-favicon-32x32.png">
+    <link rel="stylesheet" href="/css/storefront_shared.css">
+    <link rel="stylesheet" href="/css/main_style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.min.js"></script>
+    <script>
+        const isLoggedIn = {{ is_logged_in|tojson }};
+        const globalUserId = {{ user_id|tojson }};
+        document.addEventListener('DOMContentLoaded', function () {
+            loadUserCart();
+            loadCategories().then(function () {
+                loadProducts();
+            });
+            initializeSlider();
+        });
+    </script>
+    <script src="/scripts/catalog_scripts.js"></script>
+</head>
+<body class="catalog-body">
+{% include "_messages.html" %}
+<div class="store-shell">
+    <header class="store-header">
+        <a href="/" class="store-brand">
+            <span class="store-brand__eyebrow">Каталог бытовой техники</span>
+            <span class="store-brand__title">ESHOP</span>
+            <span class="store-brand__subtitle">Техника для кухни, дома и ежедневного комфорта</span>
+        </a>
+        <nav class="store-nav" aria-label="Основная навигация">
+            <a href="/" class="is-active">Каталог</a>
+            <a href="#catalogSection">Подбор</a>
+            <a href="/cart">Корзина</a>
+            {% if is_logged_in %}
+            <a href="/profile">Личный кабинет</a>
+            {% else %}
+            <a href="/login">Войти</a>
+            {% endif %}
+            {% if role == 'admin' %}
+            <a href="/admin">Админ-панель</a>
+            {% endif %}
+        </nav>
+        <div class="store-actions">
+            <span class="action-chip">
+                <i class="fas fa-user-circle" aria-hidden="true"></i>
+                <span class="action-chip__label">{{ username }}</span>
+            </span>
+            <button class="action-chip" type="button" onclick="openProfile()">
+                <i class="fas fa-id-badge" aria-hidden="true"></i>
+                <span class="action-chip__label">Профиль</span>
+            </button>
+            <button class="action-chip" type="button" onclick="openCart()">
+                <i class="fas fa-basket-shopping" aria-hidden="true"></i>
+                <span class="action-chip__label">Корзина</span>
+                <span id="cartIndicator" class="cart-indicator"></span>
+            </button>
+        </div>
+    </header>
+
+    <main class="catalog-page">
+        <section class="hero-panel store-card">
+            <div class="hero-panel__copy">
+                <h1 class="page-title">Подберите технику для дома.</h1>
+                <p class="page-subtitle">
+                    Сравнивайте модели, фильтруйте каталог по бренду, цвету и энергоэффективности,
+                    изучайте характеристики в подробной карточке и собирайте заказ за несколько минут.
+                </p>
+                <div class="hero-panel__actions">
+                    <a href="#catalogSection" class="btn btn-primary">Перейти к каталогу</a>
+                    <button class="btn btn-ghost" type="button" onclick="document.getElementById('advancedFilterCheckbox').click()">
+                        Расширить фильтры
+                    </button>
+                </div>
+                <div class="hero-metrics">
+                    <article class="hero-metric">
+                        <span id="heroCatalogCount">0</span>
+                        <small>товаров в подборке</small>
+                    </article>
+                    <article class="hero-metric">
+                        <span id="heroCategoryCount">0</span>
+                        <small>категорий</small>
+                    </article>
+                    <article class="hero-metric">
+                        <span id="heroBrandCount">0</span>
+                        <small>брендов</small>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="hero-carousel store-card">
+            <div class="hero-carousel__head">
+                <span class="badge"><i class="fas fa-truck-fast" aria-hidden="true"></i> Доставка по России</span>
+                <p>Популярные предложения недели</p>
+            </div>
+            <section id="slider" aria-label="Промо-слайды">
+                <div class="slider-controls">
+                    <button id="prevButton" type="button" aria-label="Предыдущий слайд">
+                        <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                    </button>
+                    <button id="nextButton" type="button" aria-label="Следующий слайд">
+                        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </section>
+        </section>
+
+        <section id="catalogSection" class="catalog-toolbar store-card section-shell">
+            <div class="catalog-toolbar__intro">
+                <h2>Подбор товаров</h2>
+            </div>
+            <div class="catalog-toolbar__controls">
+                <label class="catalog-field catalog-field--search" for="searchInput">
+                    <span class="field-label">Поиск товара</span>
+                    <input type="text" id="searchInput" class="search-input" placeholder="Например: Bosch, холодильник, A++" oninput="searchProducts()">
+                </label>
+                <label class="catalog-field" for="categorySelect">
+                    <span class="field-label">Категория</span>
+                    <select id="categorySelect" class="category-select" onchange="filterByCategory()">
+                        <option value="">Все категории</option>
+                    </select>
+                </label>
+                <label class="filter-toggle" for="advancedFilterCheckbox">
+                    <span class="filter-toggle__copy">
+                        <strong>Точные фильтры</strong>
+                        <small>Цена, цвет, бренд и другие параметры</small>
+                    </span>
+                    <span class="filter-toggle__control">
+                        <input type="checkbox" id="advancedFilterCheckbox" onchange="toggleAdvancedFilter()">
+                        <span class="slider round"></span>
+                    </span>
+                </label>
+            </div>
+            <div class="catalog-toolbar__foot">
+                <p id="catalogResultCount">Пока подбираем каталог…</p>
+                <p>Нажмите на карточку, чтобы открыть подробности товара.</p>
+            </div>
+        </section>
+
+        <section id="productList" class="catalog-grid" aria-live="polite"></section>
+
+        <aside id="advancedFilterSidebar" class="sidebar" aria-label="Расширенные фильтры"></aside>
+
+        <div id="productModal" class="modal">
+            <div class="modal-content modal-content--product">
+                <div class="modal-header">
+                    <div>
+                        <span class="page-kicker">Карточка товара</span>
+                        <h2 class="modal-title">Подробная информация</h2>
+                    </div>
+                    <button class="close-button" type="button" aria-label="Закрыть" onclick="closeModal()">&times;</button>
+                </div>
+                <div id="modalProductContent" class="modal-product-content"></div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="store-footer store-card section-shell">
+        <div>
+            <span class="page-kicker">ESHOP</span>
+        </div>
+        <div class="store-footer__grid">
+            <div>
+                <h3>Шоурум</h3>
+                <p>г. Ростов-на-Дону, пер. Измаильский, 41</p>
+            </div>
+            <div>
+                <h3>Контакты</h3>
+                <p>+7 (988) 541-12-09</p>
+                <p>info@eshop.ru</p>
+            </div>
+            <div>
+                <h3>Режим работы</h3>
+                <p>Ежедневно, 09:00–21:00</p>
+            </div>
+        </div>
+    </footer>
+</div>
+<button id="sidebarHandle" class="sidebar-handle" type="button" aria-label="Открыть фильтры">
+    <i class="fas fa-sliders" aria-hidden="true"></i>
+</button>
+</body>
+</html>

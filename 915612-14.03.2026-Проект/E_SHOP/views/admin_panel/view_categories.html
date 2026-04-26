@@ -1,0 +1,107 @@
+<section class="admin-section" data-admin-section="categories">
+    <div class="sticky-header">
+        <div>
+            <h2>Категории</h2>
+        </div>
+        <div class="buttons-container">
+            <button class="addButton" id="categoryAddButton">Добавить</button>
+            <button class="editButton" id="categoryEditButton" disabled>Редактировать</button>
+            <button class="deleteButton" id="categoryDeleteButton" disabled>Удалить</button>
+        </div>
+    </div>
+
+    <div class="admin-table-shell">
+        <table id="categoryTable">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Категория</th>
+                <th>Товаров</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="categoryModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-content__header">
+                <h2 id="categoryFormTitle">Категория</h2>
+                <button type="button" class="admin-icon-button" data-modal-close aria-label="Закрыть">×</button>
+            </div>
+            <form id="categoryForm">
+                <input type="hidden" name="id">
+                <div class="admin-form-field">
+                    <label for="category_name">Название категории</label>
+                    <input type="text" id="category_name" name="name" required>
+                </div>
+                <button type="submit">Сохранить</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+(() => {
+const U = window.AdminCrudUtils;
+
+createAdminCrud({
+    entity: "categories",
+    sectionTitle: "Категории",
+    sectionTitleSingular: "категория",
+    searchPlaceholder: "Поиск по ID и названию категории",
+    tableId: "categoryTable",
+    formId: "categoryForm",
+    modalId: "categoryModal",
+    formTitleId: "categoryFormTitle",
+    addButtonId: "categoryAddButton",
+    editButtonId: "categoryEditButton",
+    deleteButtonId: "categoryDeleteButton",
+    daoUrl: "/DAO/category_DAO.php",
+    listUrl: ({ page, pageSize, search }) => `/admin-api/categories?page=${page}&pageSize=${pageSize}&q=${encodeURIComponent(search)}`,
+    detailUrl: (id) => `/admin-api/categories/${id}`,
+    deleteAction: "deleteMultipleCategories",
+    addAction: "addCategory",
+    updateAction: "updateCategory",
+    fieldNames: ["name"],
+    columns: [
+        { key: "id" },
+        {
+            render: (item) => `
+                <div class="admin-entity-cell">
+                    <div class="admin-entity-cell__copy">
+                        <strong>${U.text(item.name)}</strong>
+                        <span>Категория #${U.text(item.id)}</span>
+                    </div>
+                </div>
+            `,
+        },
+        {
+            render: (item) => `<span class="admin-badge">${U.number(item.products_count)}</span>`,
+        },
+    ],
+    renderDetail(item, related, utils) {
+        return `
+            ${utils.infoCard({
+                title: `Категория #${item.id}`,
+                body: utils.fieldGrid([
+                    { label: "Название", value: utils.text(item.name) },
+                    { label: "Количество товаров", value: utils.number(item.products_count) },
+                ]),
+            })}
+            ${utils.tableCard({
+                title: "Товары в категории",
+                subtitle: "Быстрый переход в карточку товара",
+                rows: related.products || [],
+                emptyText: "В этой категории пока нет товаров.",
+                columns: [
+                    { label: "Товар", render: (row) => utils.entityButton("products", row.id, row.name, row.brand || "Бренд не указан") },
+                    { label: "Цена", render: (row) => utils.currency(row.price) },
+                    { label: "Остаток", render: (row) => utils.number(row.quantity) },
+                ],
+            })}
+        `;
+    },
+});
+})();
+</script>

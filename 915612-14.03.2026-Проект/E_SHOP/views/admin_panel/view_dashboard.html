@@ -1,0 +1,355 @@
+<section class="admin-section" data-admin-section="dashboard">
+    <div class="sticky-header">
+        <div>
+            <h2>Дашборд</h2>
+        </div>
+    </div>
+
+    <div class="dashboard-layout">
+        <div class="dashboard-kpis" id="dashboardKpis"></div>
+
+        <div class="dashboard-grid">
+            <section class="dashboard-panel dashboard-panel--wide">
+                <div class="dashboard-panel__header">
+                    <div>
+                        <h3>Динамика заказов и выручки</h3>
+                        <p id="dashboardRangeLabel"></p>
+                    </div>
+                </div>
+                <div class="dashboard-chart dashboard-chart--wide">
+                    <canvas id="dashboardOrdersChart"></canvas>
+                </div>
+            </section>
+
+            <section class="dashboard-panel">
+                <div class="dashboard-panel__header">
+                    <div>
+                        <h3>Статусы заказов</h3>
+                        <p>Текущее распределение по статусам</p>
+                    </div>
+                </div>
+                <div class="dashboard-chart dashboard-chart--medium">
+                    <canvas id="dashboardStatusChart"></canvas>
+                </div>
+            </section>
+
+            <section class="dashboard-panel">
+                <div class="dashboard-panel__header">
+                    <div>
+                        <h3>Категории по выручке</h3>
+                        <p>Лидеры продаж по категориям</p>
+                    </div>
+                </div>
+                <div class="dashboard-chart dashboard-chart--medium">
+                    <canvas id="dashboardCategoryChart"></canvas>
+                </div>
+            </section>
+
+            <section class="dashboard-panel">
+                <div class="dashboard-panel__header">
+                    <div>
+                        <h3>Топ товаров</h3>
+                        <p>Бестселлеры по количеству продаж</p>
+                    </div>
+                </div>
+                <div id="dashboardTopProducts"></div>
+            </section>
+
+            <section class="dashboard-panel">
+                <div class="dashboard-panel__header">
+                    <div>
+                        <h3>Последние заказы</h3>
+                        <p>Самые свежие операции</p>
+                    </div>
+                </div>
+                <div id="dashboardRecentOrders"></div>
+            </section>
+
+            <section class="dashboard-panel">
+                <div class="dashboard-panel__header">
+                    <div>
+                        <h3>Низкие остатки</h3>
+                        <p>Товары, которым нужно пополнение</p>
+                    </div>
+                </div>
+                <div id="dashboardLowStock"></div>
+            </section>
+        </div>
+    </div>
+</section>
+
+<script>
+(() => {
+    const utils = window.AdminCrudUtils;
+
+    function currency(value) {
+        return utils.currency(value).replace(/<[^>]+>/g, "");
+    }
+
+    function number(value) {
+        return utils.number(value).replace(/<[^>]+>/g, "");
+    }
+
+    function dateText(value) {
+        return utils.date(value).replace(/<[^>]+>/g, "");
+    }
+
+    function statusBadge(status) {
+        return utils.statusBadge(status);
+    }
+
+    function renderKpiCards(snapshot) {
+        const cards = [
+            {
+                icon: "fa-ruble-sign",
+                label: "Общая выручка",
+                value: currency(snapshot.revenue_total),
+                accent: "accent",
+            },
+            {
+                icon: "fa-cart-flatbed-suitcase",
+                label: "Заказов всего",
+                value: number(snapshot.orders_total),
+                accent: "success",
+            },
+            {
+                icon: "fa-receipt",
+                label: "Средний чек",
+                value: currency(snapshot.average_order_value),
+                accent: "warning",
+            },
+            {
+                icon: "fa-users",
+                label: "Покупатели",
+                value: number(snapshot.customers_total),
+                accent: "neutral",
+            },
+            {
+                icon: "fa-boxes-stacked",
+                label: "Товаров / категорий",
+                value: `${number(snapshot.products_total)} / ${number(snapshot.categories_total)}`,
+                accent: "accent",
+            },
+            {
+                icon: "fa-triangle-exclamation",
+                label: "Низкий остаток",
+                value: `${number(snapshot.low_stock_total)} позиций`,
+                accent: "danger",
+            },
+            {
+                icon: "fa-cart-shopping",
+                label: "Товаров в корзинах",
+                value: `${number(snapshot.cart_units_total)} шт.`,
+                accent: "success",
+            },
+            {
+                icon: "fa-user-shield",
+                label: "Администраторы",
+                value: number(snapshot.admins_total),
+                accent: "neutral",
+            },
+        ];
+
+        document.getElementById("dashboardKpis").innerHTML = cards.map((card) => `
+            <article class="dashboard-kpi dashboard-kpi--${card.accent}">
+                <div class="dashboard-kpi__icon"><i class="fas ${card.icon}"></i></div>
+                <div class="dashboard-kpi__copy">
+                    <span>${card.label}</span>
+                    <strong>${card.value}</strong>
+                </div>
+            </article>
+        `).join("");
+    }
+
+    function renderTopProducts(items) {
+        const node = document.getElementById("dashboardTopProducts");
+        node.innerHTML = `
+            <div class="dashboard-list">
+                ${items.map((item, index) => `
+                    <div class="dashboard-list__item">
+                        <div class="dashboard-rank">${index + 1}</div>
+                        <div class="dashboard-list__copy">
+                            <strong>${utils.entityButton("products", item.id, item.name, item.category_name)}</strong>
+                            <span>Продано: ${number(item.units_sold)} шт. • Выручка: ${currency(item.revenue)}</span>
+                        </div>
+                    </div>
+                `).join("")}
+            </div>
+        `;
+    }
+
+    function renderRecentOrders(items) {
+        const node = document.getElementById("dashboardRecentOrders");
+        node.innerHTML = `
+            <div class="dashboard-list">
+                ${items.map((item) => `
+                    <div class="dashboard-list__item">
+                        <div class="dashboard-list__copy">
+                            <strong>${utils.entityButton("orders", item.id, `Заказ #${item.id}`, `${item.username} • ${dateText(item.order_date)}`)}</strong>
+                            <span>${statusBadge(item.status)} <span class="dashboard-inline-value">Сумма: ${currency(item.total_price)}</span> <span class="dashboard-inline-value">Позиций: ${number(item.items_count)}</span></span>
+                        </div>
+                    </div>
+                `).join("")}
+            </div>
+        `;
+    }
+
+    function renderLowStock(items) {
+        const node = document.getElementById("dashboardLowStock");
+        node.innerHTML = `
+            <div class="dashboard-list">
+                ${items.map((item) => `
+                    <div class="dashboard-list__item">
+                        <div class="dashboard-list__thumb">${utils.image(item.image_url, item.name, "dashboard-list__image")}</div>
+                        <div class="dashboard-list__copy">
+                            <strong>${utils.entityButton("products", item.id, item.name, item.category_name)}</strong>
+                            <span>Остаток: ${number(item.quantity)} шт. • Цена: ${currency(item.price)}</span>
+                        </div>
+                    </div>
+                `).join("")}
+            </div>
+        `;
+    }
+
+    function makeGradient(ctx, color) {
+        const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+        gradient.addColorStop(0, color);
+        gradient.addColorStop(1, "rgba(255,255,255,0.02)");
+        return gradient;
+    }
+
+    function renderCharts(payload) {
+        window.__adminDashboardCharts = window.__adminDashboardCharts || [];
+        window.__adminDashboardCharts.forEach((chart) => chart.destroy());
+        window.__adminDashboardCharts = [];
+
+        const orderCtx = document.getElementById("dashboardOrdersChart").getContext("2d");
+        const statusCtx = document.getElementById("dashboardStatusChart").getContext("2d");
+        const categoryCtx = document.getElementById("dashboardCategoryChart").getContext("2d");
+
+        const ordersChart = new Chart(orderCtx, {
+            type: "line",
+            data: {
+                labels: payload.dailyDynamics.labels,
+                datasets: [
+                    {
+                        label: "Заказы",
+                        data: payload.dailyDynamics.orders,
+                        borderColor: "#175cd3",
+                        backgroundColor: makeGradient(orderCtx, "rgba(23, 92, 211, 0.22)"),
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 0,
+                        yAxisID: "y",
+                    },
+                    {
+                        label: "Выручка, ₽",
+                        data: payload.dailyDynamics.revenue,
+                        borderColor: "#0f9f6e",
+                        backgroundColor: "rgba(15, 159, 110, 0.1)",
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 0,
+                        fill: false,
+                        yAxisID: "y1",
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: "index", intersect: false },
+                plugins: {
+                    legend: { position: "bottom" },
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: "rgba(23, 50, 77, 0.08)" },
+                    },
+                    y1: {
+                        beginAtZero: true,
+                        position: "right",
+                        grid: { display: false },
+                    },
+                    x: {
+                        grid: { display: false },
+                    },
+                },
+            },
+        });
+
+        const statusChart = new Chart(statusCtx, {
+            type: "doughnut",
+            data: {
+                labels: payload.statusBreakdown.map((item) => item.status),
+                datasets: [{
+                    data: payload.statusBreakdown.map((item) => item.orders_count),
+                    backgroundColor: ["#175cd3", "#0f9f6e", "#dc6803", "#d92d20", "#7a5af8", "#155eef"],
+                    borderWidth: 0,
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "62%",
+                plugins: {
+                    legend: { position: "bottom" },
+                },
+            },
+        });
+
+        const categoryChart = new Chart(categoryCtx, {
+            type: "bar",
+            data: {
+                labels: payload.topCategories.map((item) => item.category_name),
+                datasets: [{
+                    label: "Выручка, ₽",
+                    data: payload.topCategories.map((item) => item.revenue),
+                    backgroundColor: ["#175cd3", "#3b82f6", "#60a5fa", "#93c5fd", "#0f9f6e", "#36b37e"],
+                    borderRadius: 12,
+                }],
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        grid: { color: "rgba(23, 50, 77, 0.08)" },
+                    },
+                    y: {
+                        grid: { display: false },
+                    },
+                },
+            },
+        });
+
+        window.__adminDashboardCharts.push(ordersChart, statusChart, categoryChart);
+    }
+
+    async function loadDashboard() {
+        const response = await fetch("/admin-api/dashboard");
+        const payload = await response.json();
+        if (!response.ok || payload.success === false) {
+            throw new Error(payload.message || "Не удалось загрузить дашборд.");
+        }
+
+        renderKpiCards(payload.snapshot);
+        document.getElementById("dashboardRangeLabel").textContent = payload.dailyDynamics.rangeLabel;
+        renderTopProducts(payload.topProducts);
+        renderRecentOrders(payload.recentOrders);
+        renderLowStock(payload.lowStockProducts);
+        renderCharts(payload);
+    }
+
+    loadDashboard().catch((error) => {
+        document.querySelector(".dashboard-layout").innerHTML = `<div class="admin-empty-state">${utils.escapeHtml(error.message)}</div>`;
+    });
+})();
+</script>

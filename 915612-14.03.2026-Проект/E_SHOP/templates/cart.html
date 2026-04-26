@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>ESHOP | Корзина</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/other/r-favicon-32x32.png">
+    <link rel="stylesheet" href="/css/storefront_shared.css">
+    <link rel="stylesheet" href="/css/cart_style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="/scripts/cart_scripts.js"></script>
+</head>
+<body class="cart-body">
+{% include "_messages.html" %}
+<div class="store-shell">
+    <header class="store-header store-header--compact">
+        <a href="/" class="store-brand">
+            <span class="store-brand__eyebrow">Ваш заказ</span>
+            <span class="store-brand__title">ESHOP</span>
+            <span class="store-brand__subtitle">Корзина и оформление доставки</span>
+        </a>
+        <nav class="store-nav" aria-label="Основная навигация">
+            <a href="/">Каталог</a>
+            <a href="/cart" class="is-active">Корзина</a>
+            <a href="/profile">Личный кабинет</a>
+        </nav>
+        <div class="store-actions">
+            <a href="/" class="action-chip">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                <span class="action-chip__label">Вернуться в каталог</span>
+            </a>
+        </div>
+    </header>
+
+    <main class="cart-page">
+        <section class="cart-hero store-card">
+            <div>
+                <span class="page-kicker">Корзина</span>
+                <h1 class="page-title">Соберите заказ и проверьте каждую позицию.</h1>
+                <p class="page-subtitle">
+                    Здесь можно изменить количество, удалить лишнее и перейти к оформлению,
+                    не теряя контроль над общей суммой и адресом доставки.
+                </p>
+            </div>
+            <div class="cart-hero__badge">
+                <i class="fas fa-shield-heart" aria-hidden="true"></i>
+                <div>
+                    <strong>Оформление без лишних шагов</strong>
+                    <span>Сохраним адрес при необходимости и сформируем заказ сразу из корзины.</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="cart-layout">
+            <div id="cartContainer" class="store-card">
+                <div class="cart-panel-head">
+                    <div>
+                        <span class="page-kicker">Позиции</span>
+                        <h2>Товары в корзине</h2>
+                    </div>
+                    <p>Проверьте количество перед оформлением.</p>
+                </div>
+                <div id="cartItems" class="cart-items" aria-live="polite"></div>
+            </div>
+
+            <aside class="cart-summary store-card">
+                <span class="page-kicker">Итог</span>
+                <h2>Сводка заказа</h2>
+                <p>Финальная сумма пересчитывается автоматически после каждого изменения количества.</p>
+                <div class="summary-line">
+                    <span>Общая сумма</span>
+                    <strong id="totalAmount">0 ₽</strong>
+                </div>
+                <button class="btn btn-primary" type="button" onclick="checkout()">Оформить заказ</button>
+            </aside>
+        </section>
+    </main>
+</div>
+
+<div id="checkoutModal" class="modal">
+    <div class="modal-content checkout-modal">
+        <div class="modal-header">
+            <div>
+                <span class="page-kicker">Оформление</span>
+                <h2 class="modal-title">Подтверждение заказа</h2>
+                <p class="modal-subtitle">Выберите адрес доставки и способ оплаты перед отправкой заказа.</p>
+            </div>
+            <button class="close-button" type="button" aria-label="Закрыть" onclick="closeCheckoutModal()">&times;</button>
+        </div>
+
+        <div class="checkout-grid">
+            <section class="checkout-section">
+                <h3>Адрес доставки</h3>
+                <div class="radio-inputs">
+                    <label>
+                        <input type="radio" id="selectAddress" name="addressType" value="select" checked onchange="toggleAddressInput(false)">
+                        <span>Выбрать из сохранённых</span>
+                    </label>
+                    <label>
+                        <input type="radio" id="newAddress" name="addressType" value="new" onchange="toggleAddressInput(true)">
+                        <span>Новый адрес</span>
+                    </label>
+                </div>
+                <div id="addressSelection">
+                    <label class="field-label" for="addressSelect">Сохранённые адреса</label>
+                    <select id="addressSelect"></select>
+                </div>
+                <div id="addressInput" style="display: none;">
+                    <label class="field-label" for="addressTextInput">Введите новый адрес</label>
+                    <input type="text" id="addressTextInput" placeholder="Город, улица, дом, квартира">
+                </div>
+            </section>
+
+            <section class="checkout-section">
+                <h3>Способ оплаты</h3>
+                <div class="radio-inputs radio-inputs--stack">
+                    <label>
+                        <input type="radio" id="paymentOnDelivery" name="paymentMethod" value="Оплата при получении" checked>
+                        <span>Оплата при получении</span>
+                    </label>
+                    <label>
+                        <input type="radio" id="cardToCourier" name="paymentMethod" value="Картой курьеру">
+                        <span>Картой курьеру</span>
+                    </label>
+                </div>
+                <div class="checkout-note" id="deliveryTime"></div>
+            </section>
+        </div>
+
+        <div class="checkout-actions">
+            <button id="confirmOrderButton" class="btn btn-primary" type="button">Подтвердить заказ</button>
+            <button class="btn btn-ghost" type="button" onclick="closeCheckoutModal()">Отмена</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const isLoggedIn = {{ is_logged_in|tojson }};
+    const globalUserId = {{ user_id|tojson }};
+    document.addEventListener('DOMContentLoaded', function () {
+        displayCartItems();
+    });
+</script>
+</body>
+</html>

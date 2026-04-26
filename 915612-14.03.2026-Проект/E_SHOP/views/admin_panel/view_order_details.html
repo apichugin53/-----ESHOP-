@@ -1,0 +1,147 @@
+<section class="admin-section" data-admin-section="order-details">
+    <div class="sticky-header">
+        <div>
+            <h2>Состав заказов</h2>
+        </div>
+        <div class="buttons-container">
+            <button class="addButton" id="detailAddButton">Добавить</button>
+            <button class="editButton" id="detailEditButton" disabled>Редактировать</button>
+            <button class="deleteButton" id="detailDeleteButton" disabled>Удалить</button>
+        </div>
+    </div>
+
+    <div class="admin-table-shell">
+        <table id="detailTable">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Заказ</th>
+                <th>Товар</th>
+                <th>Количество</th>
+                <th>Цена за шт.</th>
+                <th>Статус заказа</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-content__header">
+                <h2 id="detailFormTitle">Строка заказа</h2>
+                <button type="button" class="admin-icon-button" data-modal-close aria-label="Закрыть">×</button>
+            </div>
+            <form id="detailForm">
+                <input type="hidden" name="id">
+                <div class="admin-form-grid">
+                    <div class="admin-form-field admin-form-field--full">
+                        <label for="detail_order_id">Заказ</label>
+                        <input type="text" id="detail_order_id" name="order_id" required>
+                    </div>
+                    <div class="admin-form-field admin-form-field--full">
+                        <label for="detail_product_id">Товар</label>
+                        <input type="text" id="detail_product_id" name="product_id" required>
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="detail_quantity">Количество</label>
+                        <input type="number" id="detail_quantity" name="quantity" min="1" required>
+                    </div>
+                    <div class="admin-form-field">
+                        <label for="detail_price">Цена за единицу</label>
+                        <input type="number" id="detail_price" name="price_per_item" min="0" step="0.01" required>
+                    </div>
+                </div>
+                <button type="submit">Сохранить</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+(() => {
+const detailUtils = window.AdminCrudUtils;
+
+createAdminCrud({
+    entity: "order-details",
+    sectionTitle: "Состав заказов",
+    sectionTitleSingular: "строка заказа",
+    searchPlaceholder: "Поиск по заказу, товару, пользователю, статусу, ID",
+    tableId: "detailTable",
+    formId: "detailForm",
+    modalId: "detailModal",
+    formTitleId: "detailFormTitle",
+    addButtonId: "detailAddButton",
+    editButtonId: "detailEditButton",
+    deleteButtonId: "detailDeleteButton",
+    daoUrl: "/DAO/order_details_DAO.php",
+    listUrl: ({ page, pageSize, search }) => `/admin-api/order-details?page=${page}&pageSize=${pageSize}&q=${encodeURIComponent(search)}`,
+    detailUrl: (id) => `/admin-api/order-details/${id}`,
+    deleteAction: "deleteMultipleOrderDetails",
+    addAction: "addOrderDetail",
+    updateAction: "updateOrderDetail",
+    fieldNames: ["order_id", "product_id", "quantity", "price_per_item"],
+    relationFields: [
+        {
+            name: "order_id",
+            label: "Заказ",
+            optionType: "orders",
+            placeholder: "Найти заказ",
+            displayField: "order_label",
+        },
+        {
+            name: "product_id",
+            label: "Товар",
+            optionType: "products",
+            placeholder: "Найти товар",
+            displayField: "product_label",
+        },
+    ],
+    columns: [
+        { key: "id" },
+        { render: (item) => detailUtils.entityButton("orders", item.order_id, `Заказ #${item.order_id}`, `${item.username} • ${detailUtils.date(item.order_date)}`) },
+        {
+            render: (item, utils) => `
+                <div class="admin-media-cell">
+                    ${utils.image(item.product_image_url, item.product_name)}
+                    <div class="admin-media-cell__copy">
+                        <strong>${utils.entityButton("products", item.product_id, item.product_name, item.category_name)}</strong>
+                        <span>${utils.text(item.product_brand || "Бренд не указан")}</span>
+                    </div>
+                </div>
+            `,
+        },
+        { render: (item, utils) => utils.number(item.quantity) },
+        { render: (item, utils) => utils.currency(item.price_per_item) },
+        { render: (item, utils) => utils.statusBadge(item.order_status) },
+    ],
+    renderDetail(item, related, utils) {
+        return `
+            ${utils.infoCard({
+                title: `Строка заказа #${item.id}`,
+                body: utils.fieldGrid([
+                    { label: "Заказ", value: utils.entityButton("orders", item.order_id, `Заказ #${item.order_id}`, `${item.username} • ${utils.date(item.order_date)}`) },
+                    { label: "Покупатель", value: utils.entityButton("users", item.user_id, item.username, item.email || "") },
+                    { label: "Товар", value: utils.entityButton("products", item.product_id, item.product_name, item.category_name) },
+                    { label: "Количество", value: utils.number(item.quantity) },
+                    { label: "Цена за единицу", value: utils.currency(item.price_per_item) },
+                    { label: "Статус заказа", value: utils.statusBadge(item.order_status) },
+                    { label: "Сумма заказа", value: utils.currency(item.order_total_price) },
+                ]),
+            })}
+            ${utils.tableCard({
+                title: "Другие строки этого заказа",
+                rows: related.order_items || [],
+                emptyText: "Это единственная строка заказа.",
+                columns: [
+                    { label: "Товар", render: (row) => utils.entityButton("products", row.product_id, row.product_name) },
+                    { label: "Количество", render: (row) => utils.number(row.quantity) },
+                    { label: "Цена", render: (row) => utils.currency(row.price_per_item) },
+                    { label: "Строка", render: (row) => utils.entityButton("order-details", row.id, `Строка #${row.id}`) },
+                ],
+            })}
+        `;
+    },
+});
+})();
+</script>

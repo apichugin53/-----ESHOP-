@@ -1,0 +1,41 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-stack" id="flashStack" aria-live="polite">
+    {% for category, message in messages %}
+    <div class="flash-message flash-message--{{ category|default('info') }}">
+        <div class="flash-message__icon">
+            {% if category == 'success' %}
+            <i class="fas fa-check-circle" aria-hidden="true"></i>
+            {% elif category == 'error' %}
+            <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+            {% else %}
+            <i class="fas fa-circle-info" aria-hidden="true"></i>
+            {% endif %}
+        </div>
+        <div class="flash-message__text">{{ message }}</div>
+        <button class="flash-message__close" type="button" aria-label="Закрыть уведомление" onclick="this.parentElement.remove()">
+            <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+    </div>
+    {% endfor %}
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const flashStack = document.getElementById('flashStack');
+        if (!flashStack) {
+            return;
+        }
+        setTimeout(function () {
+            flashStack.querySelectorAll('.flash-message').forEach(function (message, index) {
+                setTimeout(function () {
+                    message.classList.add('flash-message--dismissed');
+                    setTimeout(function () {
+                        message.remove();
+                    }, 280);
+                }, index * 120);
+            });
+        }, 4200);
+    });
+</script>
+{% endif %}
+{% endwith %}

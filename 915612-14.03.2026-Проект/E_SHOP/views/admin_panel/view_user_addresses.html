@@ -1,0 +1,122 @@
+<section class="admin-section" data-admin-section="user-addresses">
+    <div class="sticky-header">
+        <div>
+            <h2>Адреса пользователей</h2>
+        </div>
+        <div class="buttons-container">
+            <button class="addButton" id="addressAddButton">Добавить</button>
+            <button class="editButton" id="addressEditButton" disabled>Редактировать</button>
+            <button class="deleteButton" id="addressDeleteButton" disabled>Удалить</button>
+        </div>
+    </div>
+
+    <div class="admin-table-shell">
+        <table id="addressTable">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Пользователь</th>
+                <th>Адрес</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <div id="addressModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-content__header">
+                <h2 id="addressFormTitle">Адрес</h2>
+                <button type="button" class="admin-icon-button" data-modal-close aria-label="Закрыть">×</button>
+            </div>
+            <form id="addressForm">
+                <input type="hidden" name="id">
+                <div class="admin-form-grid">
+                    <div class="admin-form-field admin-form-field--full">
+                        <label for="address_user_id">Пользователь</label>
+                        <input type="text" id="address_user_id" name="user_id" required>
+                    </div>
+                    <div class="admin-form-field admin-form-field--full">
+                        <label for="address_value">Адрес</label>
+                        <textarea id="address_value" name="address" rows="4" required></textarea>
+                    </div>
+                </div>
+                <button type="submit">Сохранить</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<script>
+(() => {
+const addressUtils = window.AdminCrudUtils;
+
+createAdminCrud({
+    entity: "user-addresses",
+    sectionTitle: "Адреса",
+    sectionTitleSingular: "адрес",
+    searchPlaceholder: "Поиск по адресу, пользователю, email, ID",
+    tableId: "addressTable",
+    formId: "addressForm",
+    modalId: "addressModal",
+    formTitleId: "addressFormTitle",
+    addButtonId: "addressAddButton",
+    editButtonId: "addressEditButton",
+    deleteButtonId: "addressDeleteButton",
+    daoUrl: "/DAO/user_address_DAO.php",
+    listUrl: ({ page, pageSize, search }) => `/admin-api/user-addresses?page=${page}&pageSize=${pageSize}&q=${encodeURIComponent(search)}`,
+    detailUrl: (id) => `/admin-api/user-addresses/${id}`,
+    deleteAction: "deleteMultipleUserAddresses",
+    addAction: "addUserAddress",
+    updateAction: "updateUserAddress",
+    fieldNames: ["user_id", "address"],
+    relationFields: [
+        {
+            name: "user_id",
+            label: "Пользователь",
+            optionType: "users",
+            placeholder: "Найти пользователя",
+            displayField: "user_label",
+        },
+    ],
+    columns: [
+        { key: "id" },
+        {
+            render: (item) => addressUtils.entityButton("users", item.user_id, item.username, item.email || item.role),
+        },
+        {
+            render: (item, utils) => `<div class="admin-entity-cell__copy"><strong>${utils.text(item.address)}</strong><span>ID адреса: ${utils.text(item.id)}</span></div>`,
+        },
+    ],
+    renderDetail(item, related, utils) {
+        return `
+            ${utils.infoCard({
+                title: `Адрес #${item.id}`,
+                body: utils.fieldGrid([
+                    { label: "Пользователь", value: utils.entityButton("users", item.user_id, item.username, item.email || item.role) },
+                    { label: "Роль", value: utils.statusBadge(item.role) },
+                    { label: "Адрес", value: utils.text(item.address) },
+                ]),
+            })}
+            ${utils.tableCard({
+                title: "Другие адреса этого пользователя",
+                rows: related.other_addresses || [],
+                emptyText: "Других адресов не найдено.",
+                columns: [
+                    { label: "Адрес", render: (row) => utils.entityButton("user-addresses", row.id, `Адрес #${row.id}`, row.address) },
+                ],
+            })}
+            ${utils.tableCard({
+                title: "Последние заказы пользователя",
+                rows: related.orders || [],
+                emptyText: "У пользователя пока нет заказов.",
+                columns: [
+                    { label: "Заказ", render: (row) => utils.entityButton("orders", row.id, `Заказ #${row.id}`, `${utils.date(row.order_date)} • ${row.status}`) },
+                    { label: "Сумма", render: (row) => utils.currency(row.total_price) },
+                ],
+            })}
+        `;
+    },
+});
+})();
+</script>

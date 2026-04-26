@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>ESHOP | Личный кабинет</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/other/r-favicon-32x32.png">
+    <link rel="stylesheet" href="/css/storefront_shared.css">
+    <link rel="stylesheet" href="/css/profile_style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script>
+        const username = {{ username|tojson }};
+        const isAdmin = {{ (role == 'admin')|tojson }};
+    </script>
+</head>
+<body class="profile-body">
+{% include "_messages.html" %}
+<div class="store-shell">
+    <header class="store-header store-header--compact">
+        <a href="/" class="store-brand">
+            <span class="store-brand__eyebrow">Личный кабинет</span>
+            <span class="store-brand__title">ESHOP</span>
+            <span class="store-brand__subtitle">Профиль, адреса доставки и история заказов</span>
+        </a>
+        <nav class="store-nav" aria-label="Основная навигация">
+            <a href="/">Каталог</a>
+            <a href="/cart">Корзина</a>
+            <a href="/profile" class="is-active">Личный кабинет</a>
+            {% if role == 'admin' %}
+            <a href="/admin">Админ-панель</a>
+            {% endif %}
+        </nav>
+        <div class="store-actions">
+            <a href="/" class="action-chip">
+                <i class="fas fa-house" aria-hidden="true"></i>
+                <span class="action-chip__label">На витрину</span>
+            </a>
+            <button class="action-chip" type="button" onclick="window.location.href='/logout';">
+                <i class="fas fa-right-from-bracket" aria-hidden="true"></i>
+                <span class="action-chip__label">Выйти</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="profile-page">
+        <section class="profile-hero store-card">
+            <div class="profile-identity">
+                <div class="profile-photo">
+                    <img src="/images/users/default.png" alt="Аватар пользователя">
+                </div>
+                <div class="profile-copy">
+                    <span class="page-kicker">Профиль пользователя</span>
+                    <h1 id="username">{{ username }}</h1>
+                    <p class="profile-copy__meta"><i class="fas fa-envelope" aria-hidden="true"></i> <span id="email">Загружаем email…</span></p>
+                    <p class="profile-copy__meta"><i class="fas fa-phone" aria-hidden="true"></i> <span id="phone">Загружаем телефон…</span></p>
+                </div>
+            </div>
+            <div class="profile-actions">
+                <button class="btn btn-primary edit-profile-btn" type="button">Редактировать профиль</button>
+                <button class="btn btn-ghost" type="button" onclick="window.location.href='/cart';">Перейти в корзину</button>
+                {% if role == 'admin' %}
+                <a class="btn btn-secondary" href="/admin">Открыть админ-панель</a>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="profile-highlights">
+            <article class="highlight-card store-card">
+                <span>Адресов сохранено</span>
+                <strong id="profileAddressCount">0</strong>
+            </article>
+            <article class="highlight-card store-card">
+                <span>Заказов оформлено</span>
+                <strong id="profileOrderCount">0</strong>
+            </article>
+            <article class="highlight-card store-card">
+                <span>Последний заказ</span>
+                <strong id="profileLastOrder">Пока нет</strong>
+            </article>
+        </section>
+
+        <section class="profile-section store-card section-shell">
+            <div class="section-head">
+                <div>
+                    <span class="page-kicker">Доставка</span>
+                    <h2>Сохранённые адреса</h2>
+                </div>
+                <button class="btn btn-ghost" type="button" onclick="openAddAddressModal()">
+                    <i class="fas fa-plus" aria-hidden="true"></i>
+                    Добавить адрес
+                </button>
+            </div>
+            <div class="table-shell">
+                <table id="addressTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Адрес</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="profile-section store-card section-shell">
+            <div class="section-head">
+                <div>
+                    <span class="page-kicker">История</span>
+                    <h2>Ваши заказы</h2>
+                </div>
+                <p>Нажмите на строку, чтобы открыть полный состав заказа.</p>
+            </div>
+            <div class="table-shell">
+                <table id="orderTable">
+                    <thead>
+                        <tr>
+                            <th>№ заказа</th>
+                            <th>Дата</th>
+                            <th>Статус</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div id="editProfileModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <div>
+                <span class="page-kicker">Редактирование</span>
+                <h2 id="modalUserTitle" class="modal-title">Профиль пользователя</h2>
+                <p class="modal-subtitle">Обновите основные данные и при необходимости замените аватар.</p>
+            </div>
+            <button class="close-button" type="button" aria-label="Закрыть" onclick="closeUserModal()">&times;</button>
+        </div>
+        <form id="editProfileForm" class="profile-form-grid">
+            <label>
+                <span class="field-label">Имя пользователя</span>
+                <input type="text" id="editUsername" name="username" required>
+            </label>
+            <label>
+                <span class="field-label">Email</span>
+                <input type="email" id="editEmail" name="email" required>
+            </label>
+            <label>
+                <span class="field-label">Телефон</span>
+                <input type="text" id="editPhone" name="phone">
+            </label>
+            <label class="profile-file-field">
+                <span class="field-label">Аватар</span>
+                <input type="file" id="avatar_file" name="avatar_file" accept="image/*">
+                <span id="file-chosen">Файл не выбран</span>
+            </label>
+            <div class="profile-form-actions">
+                <button class="btn btn-primary" type="submit">Сохранить изменения</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="addressModal" class="modal">
+    <div class="modal-content modal-content--narrow">
+        <div class="modal-header">
+            <div>
+                <span class="page-kicker">Адрес</span>
+                <h2 id="modalAddressTitle" class="modal-title">Новый адрес</h2>
+            </div>
+            <button class="close-button" type="button" aria-label="Закрыть" onclick="closeAddressModal()">&times;</button>
+        </div>
+        <form id="addressForm">
+            <input type="hidden" id="addressId" name="addressId">
+            <label>
+                <span class="field-label">Адрес доставки</span>
+                <input type="text" id="addressInput" name="address" placeholder="Город, улица, дом, квартира" required>
+            </label>
+            <div class="profile-form-actions">
+                <button class="btn btn-primary" type="submit">Сохранить адрес</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="orderDetailsModal" class="modal">
+    <div class="modal-content modal-content--wide">
+        <div class="modal-header">
+            <div>
+                <span class="page-kicker">Подробности</span>
+                <h2 class="modal-title">Заказ № <span id="detailOrderId"></span></h2>
+                <p class="modal-subtitle">Дата, статус, адрес доставки и состав заказа в одном окне.</p>
+            </div>
+            <button class="close-button" type="button" aria-label="Закрыть" onclick="closeOrderModal()">&times;</button>
+        </div>
+        <div class="order-detail-grid">
+            <article class="order-detail-card">
+                <span>Дата</span>
+                <strong id="detailOrderDate"></strong>
+            </article>
+            <article class="order-detail-card">
+                <span>Статус</span>
+                <strong id="detailOrderStatus"></strong>
+            </article>
+            <article class="order-detail-card">
+                <span>Общая сумма</span>
+                <strong><span id="detailOrderTotalPrice"></span> ₽</strong>
+            </article>
+            <article class="order-detail-card order-detail-card--wide">
+                <span>Адрес доставки</span>
+                <strong id="detailOrderAddress"></strong>
+            </article>
+        </div>
+        <div class="order-items-shell">
+            <h3>Состав заказа</h3>
+            <ul id="orderItemsList"></ul>
+        </div>
+    </div>
+</div>
+
+<script src="/scripts/profile_scripts.js"></script>
+</body>
+</html>

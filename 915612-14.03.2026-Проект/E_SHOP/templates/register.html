@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>ESHOP | Регистрация</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/other/r-favicon-32x32.png">
+    <link rel="stylesheet" href="/css/storefront_shared.css">
+    <link rel="stylesheet" href="/css/intro_style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body class="auth-body">
+{% include "_messages.html" %}
+<div class="auth-minimal">
+    <a href="/" class="auth-back-link">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i>
+        На главную
+    </a>
+
+    <section class="auth-card auth-card--wide">
+        <div class="auth-card__head">
+            <span class="page-kicker">ESHOP</span>
+            <h1>Регистрация</h1>
+            <p>Создание нового аккаунта.</p>
+        </div>
+
+        <form action="/register_user.php" method="post" class="auth-form auth-form--register">
+            <label class="input-icon">
+                <span class="field-label">Логин</span>
+                <i class="fas fa-user" aria-hidden="true"></i>
+                <input type="text" name="username" placeholder="Придумайте логин" required>
+            </label>
+            <label class="input-icon">
+                <span class="field-label">Пароль</span>
+                <i class="fas fa-lock" aria-hidden="true"></i>
+                <input type="password" name="password" placeholder="Придумайте пароль" required>
+            </label>
+            <label class="input-icon">
+                <span class="field-label">Телефон</span>
+                <i class="fas fa-phone" aria-hidden="true"></i>
+                <input type="text" name="phone" placeholder="+7 (900) 000-00-00" required>
+            </label>
+            <label class="input-icon">
+                <span class="field-label">Email</span>
+                <i class="fas fa-envelope" aria-hidden="true"></i>
+                <input type="email" name="email" placeholder="mail@example.ru" required>
+            </label>
+            <button type="submit" class="btn btn-primary">Создать аккаунт</button>
+        </form>
+
+        <a href="/login" class="form-link">Уже есть аккаунт? Войти</a>
+    </section>
+</div>
+</body>
+</html>
